@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
@@ -22,7 +24,12 @@ class AppTheme {
       surfaceContainerHighest: AppColors.inputFill,
     );
 
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: Brightness.light);
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      brightness: Brightness.light,
+    );
+
     final text = GoogleFonts.poppinsTextTheme(base.textTheme).apply(
       bodyColor: AppColors.textPrimary,
       displayColor: AppColors.textPrimary,
@@ -35,15 +42,33 @@ class AppTheme {
 
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.background,
+
       textTheme: text.copyWith(
-        titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w600, fontSize: 20),
-        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 16),
-        titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w600, fontSize: 14),
+        titleLarge: text.titleLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+          fontSize: 20,
+        ),
+        titleMedium: text.titleMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+          fontSize: 16,
+        ),
+        titleSmall: text.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
         bodyMedium: text.bodyMedium?.copyWith(fontSize: 13.5),
-        bodySmall: text.bodySmall?.copyWith(fontSize: 12, color: AppColors.textSecondary),
-        labelSmall: text.labelSmall?.copyWith(fontSize: 11, color: AppColors.textSecondary),
+        bodySmall: text.bodySmall?.copyWith(
+          fontSize: 12,
+          color: AppColors.textSecondary,
+        ),
+        labelSmall: text.labelSmall?.copyWith(
+          fontSize: 11,
+          color: AppColors.textSecondary,
+        ),
       ),
+
       splashFactory: InkSparkle.splashFactory,
+
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.white,
         surfaceTintColor: Colors.transparent,
@@ -56,80 +81,148 @@ class AppTheme {
           color: AppColors.textPrimary,
         ),
       ),
+
       cardTheme: CardThemeData(
         color: AppColors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.divider, thickness: 1, space: 1),
+
+      dividerTheme: const DividerThemeData(
+        color: AppColors.divider,
+        thickness: 1,
+        space: 1,
+      ),
+
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.white,
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        hintStyle: GoogleFonts.poppins(fontSize: 13, color: AppColors.textSecondary),
-        labelStyle: GoogleFonts.poppins(fontSize: 13, color: AppColors.textSecondary),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        hintStyle: GoogleFonts.poppins(
+          fontSize: 13,
+          color: AppColors.textSecondary,
+        ),
+        labelStyle: GoogleFonts.poppins(
+          fontSize: 13,
+          color: AppColors.textSecondary,
+        ),
         border: inputBorder,
         enabledBorder: inputBorder,
-        focusedBorder: inputBorder.copyWith(borderSide: BorderSide(color: primary, width: 1.4)),
-        errorBorder: inputBorder.copyWith(borderSide: const BorderSide(color: AppColors.reject)),
-        focusedErrorBorder:
-            inputBorder.copyWith(borderSide: const BorderSide(color: AppColors.reject, width: 1.4)),
+        focusedBorder: inputBorder.copyWith(
+          borderSide: BorderSide(color: primary, width: 1.4),
+        ),
+        errorBorder: inputBorder.copyWith(
+          borderSide: const BorderSide(color: AppColors.reject),
+        ),
+        focusedErrorBorder: inputBorder.copyWith(
+          borderSide: const BorderSide(
+            color: AppColors.reject,
+            width: 1.4,
+          ),
+        ),
       ),
+
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
           minimumSize: const Size(64, 50),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
+
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: primary,
           minimumSize: const Size(64, 46),
           side: const BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
+
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primary,
-          textStyle: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w500),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ),
+
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.textPrimary,
-        contentTextStyle: GoogleFonts.poppins(color: Colors.white, fontSize: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        contentTextStyle: GoogleFonts.poppins(
+          color: Colors.white,
+          fontSize: 13,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
+
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.white,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
       ),
+
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.white,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(24),
+          ),
+        ),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
+
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: primary,
+      ),
+
       checkboxTheme: CheckboxThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4),
+        ),
       ),
+
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android:
+              FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS:
+              CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows:
+              FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS:
+              CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux:
+              FadeForwardsPageTransitionsBuilder(),
         },
       ),
     );
