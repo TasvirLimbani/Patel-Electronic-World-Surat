@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout GitHub Repository
+      # 1. Checkout Repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -25,13 +25,13 @@ jobs:
           channel: stable
           cache: true
 
-      # 3. Verify Flutter Installation
-      - name: Verify Flutter
+      # 3. Verify Flutter
+      - name: Verify Flutter Installation
         run: |
           flutter --version
           flutter doctor -v
 
-      # 4. Install Flutter Dependencies
+      # 4. Install Dependencies
       - name: Install Dependencies
         run: flutter pub get
 
@@ -70,10 +70,15 @@ jobs:
 
       # 11. Pull Vercel Production Configuration
       - name: Pull Vercel Configuration
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+        run: |
+          vercel pull --yes \
+            --environment=production \
+            --token=${{ secrets.VERCEL_TOKEN }}
 
       # 12. Deploy to Vercel
       - name: Deploy Flutter PWA
         run: |
-          vercel deploy build/web --prod --token=${{ secrets.VERCEL_TOKEN }}
-
+          vercel deploy build/web \
+            --prod \
+            --yes \
+            --token=${{ secrets.VERCEL_TOKEN }}
