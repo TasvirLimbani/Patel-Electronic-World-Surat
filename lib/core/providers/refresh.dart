@@ -8,6 +8,7 @@ import '../../features/jobs/providers/jobs_providers.dart';
 /// on the dashboard, lists and details all agree with the server.
 void refreshBusinessData(WidgetRef ref) {
   ref.invalidate(dashboardProvider);
+  ref.invalidate(dashboardTotalProvider);
   ref.invalidate(recentJobsProvider);
   ref.invalidate(pendingJobsProvider);
   ref.invalidate(jobDetailProvider);

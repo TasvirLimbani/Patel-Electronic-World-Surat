@@ -19,6 +19,7 @@ class DashboardScreen extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(dashboardProvider);
+    ref.invalidate(dashboardTotalProvider);
     ref.invalidate(recentJobsProvider);
     ref.invalidate(pendingJobsProvider);
     try {
@@ -52,6 +53,7 @@ class DashboardScreen extends ConsumerWidget {
           ErrorState(error: async.error!, compact: true, onRetry: () => _refresh(ref)),
         TodayStatsGrid(today: data.today, columns: desktop ? 4 : 2),
         MonthlyStatsCard(totals: monthTotals, months: months),
+        const AllTimeTotalsCard(),
       ];
 
       if (desktop) {
@@ -65,12 +67,12 @@ class DashboardScreen extends ConsumerWidget {
             _row([
               (3, PerformanceCard(daily: data.selectedMonthDaily, chartHeight: 220)),
               (2, CashVsPendingCard(totals: monthTotals)),
-            ]).entrance(index: 3),
+            ]).entrance(index: 4),
             const SizedBox(height: 18),
             _row([
               (3, RevenueCard(trend: data.trend, selectedMonth: month)),
               (2, const QuickActionsCard()),
-            ]).entrance(index: 4),
+            ]).entrance(index: 5),
             const SizedBox(height: 18),
             _row([
               (1, JobsPreviewCard(
@@ -84,7 +86,7 @@ class DashboardScreen extends ConsumerWidget {
                 emptyText: 'No pending jobs 🎉',
                 viewAllStatus: JobStatus.pending,
               )),
-            ]).entrance(index: 5),
+            ]).entrance(index: 6),
           ],
         );
       } else {

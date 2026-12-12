@@ -41,7 +41,9 @@ jobs:
 
       # 6. Build Flutter Web
       - name: Build Flutter PWA
-        run: flutter build web --release
+        run: |
+          flutter build web --release --pwa-strategy=none
+          cp tool/flutter_service_worker.js build/web/flutter_service_worker.js
 
       # 7. Verify Build Output
       - name: Verify Build Files
@@ -78,7 +80,9 @@ jobs:
       # 12. Deploy to Vercel
       - name: Deploy Flutter PWA
         run: |
-          vercel deploy build/web \
+          cp -R .vercel build/web/.vercel
+          cd build/web
+          vercel deploy \
             --prod \
             --yes \
             --token=${{ secrets.VERCEL_TOKEN }}

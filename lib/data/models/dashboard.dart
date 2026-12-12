@@ -60,3 +60,34 @@ class MonthlyTrend {
         months: asMapList(json['items']).map((e) => PeriodTotals.fromJson(e, 'month')).toList(),
       );
 }
+
+/// `dashboard/total.php` — lifetime business totals.
+class OverallTotals {
+  const OverallTotals({
+    required this.totalJobs,
+    required this.totalAmount,
+    required this.pendingAmount,
+    required this.cashAmount,
+    required this.rejectedJobs,
+  });
+
+  final int totalJobs;
+  final double totalAmount;
+  final double pendingAmount;
+  final double cashAmount;
+  final int rejectedJobs;
+
+  /// Share of the total amount already collected in cash, 0–1.
+  double get collectedRatio =>
+      totalAmount <= 0 ? 0 : (cashAmount / totalAmount).clamp(0.0, 1.0);
+
+  double get averageJobValue => totalJobs == 0 ? 0 : totalAmount / totalJobs;
+
+  factory OverallTotals.fromJson(Map<String, dynamic> json) => OverallTotals(
+        totalJobs: asInt(json['total_jobs']),
+        totalAmount: asDouble(json['total_amount']),
+        pendingAmount: asDouble(json['pending_amount']),
+        cashAmount: asDouble(json['cash_amount']),
+        rejectedJobs: asInt(json['rejected_jobs']),
+      );
+}

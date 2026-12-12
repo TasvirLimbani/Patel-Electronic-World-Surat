@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 /// Central configuration for the Electronic World REST API.
 ///
 /// The live host only answers over plain HTTP (HTTPS connections fail), so the
@@ -9,10 +11,22 @@
 class ApiConstants {
   ApiConstants._();
 
-  static const String baseUrl = String.fromEnvironment(
+  static const String _directBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://patelelectronicworld.soon.it/api/',
   );
+
+  /// On a web build served over HTTPS (e.g. Vercel) the browser would block
+  /// the plain-HTTP API as mixed content, so requests go to the same-origin
+  /// `/api/` path, which `web/vercel.json` proxies to the real server.
+  static String get baseUrl {
+    if (kIsWeb &&
+        Uri.base.scheme == 'https' &&
+        !const bool.hasEnvironment('API_BASE_URL')) {
+      return '${Uri.base.origin}/api/';
+    }
+    return _directBaseUrl;
+  }
 
   static const Duration connectTimeout = Duration(seconds: 20);
   static const Duration receiveTimeout = Duration(seconds: 30);
@@ -34,6 +48,7 @@ class ApiConstants {
   // Dashboard
   static const String dashboardDaily = 'dashboard/daily.php';
   static const String dashboardMonthly = 'dashboard/monthly.php';
+  static const String dashboardTotal = 'dashboard/total.php';
 
   // Customers
   static const String customers = 'customers/get.php';

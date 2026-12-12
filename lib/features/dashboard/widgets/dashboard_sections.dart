@@ -167,6 +167,279 @@ class MonthlyStatsCard extends StatelessWidget {
   }
 }
 
+/// Business summary from `dashboard/total.php?year=…`, shown under the
+/// monthly statistics. A dropdown switches between all time and each year
+/// from [dashboardFirstYear] to the current year.
+class AllTimeTotalsCard extends ConsumerStatefulWidget {
+  const AllTimeTotalsCard({super.key});
+
+  @override
+  ConsumerState<AllTimeTotalsCard> createState() => _AllTimeTotalsCardState();
+}
+
+class _AllTimeTotalsCardState extends ConsumerState<AllTimeTotalsCard> {
+  String _year = 'all';
+  OverallTotals? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(dashboardTotalProvider(_year));
+    final primary = Theme.of(context).colorScheme.primary;
+    final now = DateTime.now().year;
+    final years = [
+      'all',
+      for (var y = now; y >= dashboardFirstYear; y--) '$y',
+    ];
+    if (async.hasValue) _last = async.value;
+
+    final picker = _YearPicker(
+      year: _year,
+      years: years,
+      onSelected: (y) => setState(() => _year = y),
+    );
+
+    // Keep showing the previous figures while another year loads.
+    final shown = async.value ?? _last;
+    if (shown == null) {
+      if (async.hasError) {
+        return AppCard(
+          child: ErrorState(
+            error: async.error!,
+            compact: true,
+            onRetry: () => ref.invalidate(dashboardTotalProvider(_year)),
+          ),
+        );
+      }
+      return const SkeletonCard(height: 230);
+    }
+    return _AllTimeBody(
+      totals: shown,
+      primary: primary,
+      title: _year == 'all' ? 'All-time Business' : '$_year Business',
+      picker: picker,
+      loading: async.isLoading,
+      error: async.hasError && !async.isLoading
+          ? () => ref.invalidate(dashboardTotalProvider(_year))
+          : null,
+    );
+  }
+}
+
+class _YearPicker extends StatelessWidget {
+  const _YearPicker({required this.year, required this.years, required this.onSelected});
+
+  final String year;
+  final List<String> years;
+  final ValueChanged<String> onSelected;
+
+  static String label(String y) => y == 'all' ? 'All time' : y;
+
+  static const double _itemHeight = 44;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return PopupMenuButton<String>(
+      tooltip: 'Choose year',
+      initialValue: year,
+      // Show at most 4 items; the rest scroll.
+      constraints: const BoxConstraints(minWidth: 140, maxHeight: 4 * _itemHeight + 16),
+      position: PopupMenuPosition.under,
+      color: AppColors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onSelected: onSelected,
+      itemBuilder: (_) => [
+        for (final y in years)
+          PopupMenuItem(
+            value: y,
+            height: _itemHeight,
+            child: Row(children: [
+              Expanded(child: Text(label(y))),
+              if (y == year) const Icon(Icons.check_rounded, size: 18),
+            ]),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.only(left: 12, right: 6, top: 5, bottom: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(label(year),
+              style: t.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
+          const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Colors.white),
+        ]),
+      ),
+    );
+  }
+}
+
+class _AllTimeBody extends StatelessWidget {
+  const _AllTimeBody({
+    required this.totals,
+    required this.primary,
+    required this.title,
+    required this.picker,
+    required this.loading,
+    required this.error,
+  });
+
+  final OverallTotals totals;
+  final Color primary;
+  final String title;
+  final Widget picker;
+  final bool loading;
+
+  /// Retry callback when the selected year failed to load.
+  final VoidCallback? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final white70 = Colors.white.withValues(alpha: 0.78);
+    final pct = (totals.collectedRatio * 100).round();
+
+    Widget chip(IconData icon, String label, String value, Color dot) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.labelSmall?.copyWith(color: white70)),
+                  ),
+                ]),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value,
+                      style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: AppColors.brandGradient(primary),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppColors.glow(primary),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.insights_rounded, color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(title, style: t.titleSmall?.copyWith(color: Colors.white)),
+            ),
+            if (loading)
+              const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                ),
+              ),
+            picker,
+          ]),
+          if (error != null) ...[
+            const SizedBox(height: 10),
+            InkWell(
+              onTap: error,
+              child: Text('Could not load this year · Tap to retry',
+                  style: t.labelSmall?.copyWith(color: Colors.white, decoration: TextDecoration.underline,
+                      decorationColor: Colors.white)),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: Text('Total Amount', style: t.bodySmall?.copyWith(color: white70))),
+            Text('${Fmt.count(totals.totalJobs)} jobs',
+                style: t.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
+          ]),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Fmt.money(totals.totalAmount),
+              style: t.headlineMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 30,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text('Avg. ${Fmt.money(totals.averageJobValue.roundToDouble())} per job',
+              style: t.labelSmall?.copyWith(color: white70)),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(
+              child: Text('Collected', style: t.labelSmall?.copyWith(color: white70)),
+            ),
+            Text('$pct%',
+                style: t.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+          ]),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: totals.collectedRatio),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, _) => LinearProgressIndicator(
+                value: v,
+                minHeight: 8,
+                color: const Color(0xFF5BE49B),
+                backgroundColor: AppColors.pending.withValues(alpha: 0.55),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(children: [
+            chip(Icons.payments_outlined, 'Cash', Fmt.money(totals.cashAmount), const Color(0xFF5BE49B)),
+            const SizedBox(width: 8),
+            chip(Icons.schedule_rounded, 'Pending', Fmt.money(totals.pendingAmount), AppColors.pending),
+            const SizedBox(width: 8),
+            chip(Icons.block_rounded, 'Rejected', Fmt.count(totals.rejectedJobs), const Color(0xFFFF8A8A)),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
 class PerformanceCard extends StatefulWidget {
   const PerformanceCard({super.key, required this.daily, this.chartHeight = 190});
 

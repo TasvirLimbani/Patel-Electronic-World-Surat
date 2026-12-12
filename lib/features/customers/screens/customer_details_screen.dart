@@ -34,9 +34,49 @@ class CustomerDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _CustomerDetailsScreenState extends ConsumerState<CustomerDetailsScreen> {
+  static const _pageSize = 20;
+
   String? _month;
-  bool _onlySelectedMonth = false;
+  bool _onlySelectedMonth = true;
   bool _deleting = false;
+
+  /// How many history rows are built; grows by [_pageSize] as the user
+  /// scrolls near the end, so long histories don't build every row at once.
+  int _visible = _pageSize;
+  final _scroll = ScrollController();
+
+  // Sorted jobs, recomputed only when the loaded details change.
+  CustomerDetails? _sortedFor;
+  List<Job> _sorted = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final p = _scroll.position;
+    if (p.pixels > p.maxScrollExtent - 600) _showMore();
+  }
+
+  int _shownTotal = 0;
+
+  void _showMore() {
+    if (_visible >= _shownTotal) return;
+    setState(() => _visible += _pageSize);
+  }
+
+  void _setMonth(String m) => setState(() {
+        _month = m;
+        _visible = _pageSize;
+      });
 
   Future<void> _delete(Customer c) async {
     final ok = await showConfirmDialog(
@@ -106,15 +146,19 @@ class _CustomerDetailsScreenState extends ConsumerState<CustomerDetailsScreen> {
     final reports = [...d.monthlyReport]..sort((a, b) => b.month.compareTo(a.month));
     final lifetime = CustomerMonthReport.sum('all', reports);
     final current = Fmt.monthKey(DateTime.now());
-    final monthOptions = {current, ...reports.map((r) => r.month)}.toList()
-      ..sort((a, b) => b.compareTo(a));
     final selected = _month ?? (reports.isNotEmpty ? reports.first.month : current);
 
-    final jobs = [...d.jobs]
-      ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+    if (!identical(_sortedFor, d)) {
+      _sortedFor = d;
+      _sorted = [...d.jobs]
+        ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+    }
+    final jobs = _sorted;
     final shownJobs = _onlySelectedMonth
         ? jobs.where((j) => j.createdAt != null && Fmt.monthKey(j.createdAt!) == selected).toList()
         : jobs;
+    _shownTotal = shownJobs.length;
+    final visible = _visible.clamp(0, shownJobs.length);
 
     final sections = <Widget>[
       _ProfileCard(customer: d.customer),
@@ -122,33 +166,94 @@ class _CustomerDetailsScreenState extends ConsumerState<CustomerDetailsScreen> {
       _MonthCard(
         customerId: widget.customerId,
         month: selected,
-        options: monthOptions,
-        onMonth: (m) => setState(() => _month = m),
-      ),
-      _HistoryCard(
-        jobs: shownJobs,
-        totalCount: jobs.length,
-        onlySelectedMonth: _onlySelectedMonth,
-        monthLabel: Fmt.monthKeyLong(selected),
-        onToggle: (v) => setState(() => _onlySelectedMonth = v),
+        maxMonth: current,
+        onMonth: _setMonth,
       ),
     ];
 
+    const pad = 16.0;
+    final cardDecoration = BoxDecoration(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+      boxShadow: AppColors.softShadow,
+    );
+
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      child: CustomScrollView(
+        controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          if (refreshing)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: LinearProgressIndicator(minHeight: 2),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(pad, pad, pad, 0),
+            sliver: SliverList.list(children: [
+              if (refreshing)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              for (var i = 0; i < sections.length; i++) ...[
+                sections[i].entrance(index: i),
+                const SizedBox(height: 14),
+              ],
+            ]),
+          ),
+          // Job history: one card, rows built lazily as they scroll in.
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(pad, 0, pad, 40),
+            sliver: DecoratedSliver(
+              decoration: cardDecoration,
+              sliver: SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverMainAxisGroup(slivers: [
+                  SliverToBoxAdapter(
+                    child: _HistoryHeader(
+                      shown: shownJobs.length,
+                      totalCount: jobs.length,
+                      onlySelectedMonth: _onlySelectedMonth,
+                      monthLabel: Fmt.monthKeyLong(selected),
+                      onToggle: (v) => setState(() {
+                        _onlySelectedMonth = v;
+                        _visible = _pageSize;
+                      }),
+                    ),
+                  ),
+                  if (shownJobs.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Center(
+                          child: Text(
+                            _onlySelectedMonth
+                                ? 'No jobs in ${Fmt.monthKeyLong(selected)}'
+                                : 'No jobs',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList.builder(
+                      itemCount: visible,
+                      itemBuilder: (_, i) => _HistoryRow(job: shownJobs[i]),
+                    ),
+                  if (visible < shownJobs.length)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Center(
+                          child: TextButton(
+                            onPressed: _showMore,
+                            child: Text('Showing $visible of ${shownJobs.length} · Load more'),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
             ),
-          for (var i = 0; i < sections.length; i++) ...[
-            sections[i].entrance(index: i),
-            const SizedBox(height: 14),
-          ],
+          ),
         ],
       ),
     );
@@ -247,19 +352,30 @@ class _MonthCard extends ConsumerWidget {
   const _MonthCard({
     required this.customerId,
     required this.month,
-    required this.options,
+    required this.maxMonth,
     required this.onMonth,
   });
 
   final int customerId;
   final String month;
-  final List<String> options;
+
+  /// Latest month that can be chosen (the current month).
+  final String maxMonth;
   final ValueChanged<String> onMonth;
+
+  static String _shift(String key, int delta) {
+    final d = Fmt.monthKeyToDate(key) ?? DateTime.now();
+    return Fmt.monthKey(DateTime(d.year, d.month + delta));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(customerMonthProvider((id: customerId, month: month)));
-    final picker = PopupMenuButton<String>(
+    final prev = _shift(month, -1);
+    final next = _shift(month, 1);
+    final hasNext = next.compareTo(maxMonth) <= 0;
+    final options = [if (hasNext) next, month, prev];
+    final dropdown = PopupMenuButton<String>(
       tooltip: 'Choose month',
       initialValue: month,
       position: PopupMenuPosition.under,
@@ -282,6 +398,18 @@ class _MonthCard extends ConsumerWidget {
         ]),
       ),
     );
+    Widget arrow(IconData icon, String tip, String? target) => IconButton(
+          tooltip: tip,
+          visualDensity: VisualDensity.compact,
+          iconSize: 20,
+          onPressed: target == null ? null : () => onMonth(target),
+          icon: Icon(icon),
+        );
+    final picker = Row(mainAxisSize: MainAxisSize.min, children: [
+      arrow(Icons.chevron_left_rounded, 'Previous month', prev),
+      dropdown,
+      arrow(Icons.chevron_right_rounded, 'Next month', hasNext ? next : null),
+    ]);
 
     return AppCard(
       child: Column(
@@ -343,16 +471,16 @@ class _StatGrid extends StatelessWidget {
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({
-    required this.jobs,
+class _HistoryHeader extends StatelessWidget {
+  const _HistoryHeader({
+    required this.shown,
     required this.totalCount,
     required this.onlySelectedMonth,
     required this.monthLabel,
     required this.onToggle,
   });
 
-  final List<Job> jobs;
+  final int shown;
   final int totalCount;
   final bool onlySelectedMonth;
   final String monthLabel;
@@ -360,83 +488,81 @@ class _HistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: CardHeader(
+        title: 'Job History',
+        subtitle: onlySelectedMonth
+            ? '$shown in $monthLabel'
+            : '$totalCount ${totalCount == 1 ? 'job' : 'jobs'} · all months',
+        trailing: FilterChip(
+          label: const Text('All months'),
+          labelStyle: GoogleFonts.poppins(fontSize: 11),
+          visualDensity: VisualDensity.compact,
+          selected: !onlySelectedMonth,
+          onSelected: (all) => onToggle(!all),
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryRow extends StatelessWidget {
+  const _HistoryRow({required this.job});
+
+  final Job job;
+
+  @override
+  Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final primary = Theme.of(context).colorScheme.primary;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CardHeader(
-            title: 'Job History',
-            subtitle: onlySelectedMonth
-                ? '${jobs.length} in $monthLabel'
-                : '$totalCount ${totalCount == 1 ? 'job' : 'jobs'}',
-            trailing: FilterChip(
-              label: const Text('Selected month'),
-              labelStyle: GoogleFonts.poppins(fontSize: 11),
-              visualDensity: VisualDensity.compact,
-              selected: onlySelectedMonth,
-              onSelected: onToggle,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (jobs.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Center(child: Text('No jobs', style: t.bodySmall)),
-            )
-          else
-            for (final job in jobs)
-              InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => context.push('/jobs/${job.id}', extra: job),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
-                  decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: AppColors.divider)),
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => context.push('/jobs/${job.id}', extra: job),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.divider)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    job.jobNumber.isEmpty ? 'No job number' : '#${job.jobNumber}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: job.jobNumber.isEmpty ? AppColors.textSecondary : primary,
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              job.jobNumber.isEmpty ? 'No job number' : '#${job.jobNumber}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: job.jobNumber.isEmpty ? AppColors.textSecondary : primary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              [
-                                Fmt.titleCase(job.carName),
-                                if (job.category.isNotEmpty) '(${job.category})',
-                              ].join(' '),
-                              style: t.bodySmall?.copyWith(color: AppColors.textPrimary),
-                            ),
-                            Text(Fmt.dateTime(job.createdAt), style: t.labelSmall),
-                          ],
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            Fmt.money(job.amount),
-                            style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 4),
-                          StatusBadge(statusRaw: job.statusRaw, solid: false),
-                        ],
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      Fmt.titleCase(job.carName),
+                      if (job.category.isNotEmpty) '(${job.category})',
+                    ].join(' '),
+                    style: t.bodySmall?.copyWith(color: AppColors.textPrimary),
                   ),
-                ),
+                  Text(Fmt.dateTime(job.createdAt), style: t.labelSmall),
+                ],
               ),
-        ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  Fmt.money(job.amount),
+                  style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                StatusBadge(statusRaw: job.statusRaw, solid: false),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

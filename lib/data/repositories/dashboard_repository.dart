@@ -9,4 +9,6 @@ class DashboardRepository {
   Future<DailyTotals> daily(String month) => _service.daily(month: month);
 
   Future<MonthlyTrend> monthly() => _service.monthly();
+
+  Future<OverallTotals> total(String year) => _service.total(year: year);
 }

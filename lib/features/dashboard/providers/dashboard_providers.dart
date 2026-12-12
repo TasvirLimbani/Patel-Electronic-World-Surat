@@ -60,6 +60,15 @@ final dashboardProvider = FutureProvider<DashboardData>((ref) async {
   );
 });
 
+/// Business totals for `'all'` or a year like `'2025'`. Separate from
+/// [dashboardProvider] so changing the month doesn't refetch them.
+final dashboardTotalProvider = FutureProvider.family<OverallTotals, String>((ref, year) {
+  return ref.watch(dashboardRepositoryProvider).total(year);
+});
+
+/// First year offered in the business-totals year picker.
+const int dashboardFirstYear = 2023;
+
 /// The five most recent jobs.
 final recentJobsProvider = FutureProvider<JobsPage>((ref) {
   return ref.watch(jobRepositoryProvider).list(page: 1, limit: 5);

@@ -50,7 +50,19 @@ class JobService {
   }
 
   /// POST add.php — the server also creates/updates the customer by phone.
-  Future<dynamic> add(JobInput input) => _api.post(ApiConstants.addJob, input.toJson());
+  /// The server does not stamp new rows itself (created_at was saved as NULL),
+  /// so the add request carries the device's current local time.
+  Future<dynamic> add(JobInput input) => _api.post(
+        ApiConstants.addJob,
+        {...input.toJson(), 'created_at': _sqlDateTime(DateTime.now())},
+      );
+
+  /// `YYYY-MM-DD HH:MM:SS`, the format the API returns for `created_at`.
+  static String _sqlDateTime(DateTime d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${d.year}-${two(d.month)}-${two(d.day)} '
+        '${two(d.hour)}:${two(d.minute)}:${two(d.second)}';
+  }
 
   /// PUT edit.php — partial update: `{id, ...changed fields}`.
   Future<dynamic> edit(int id, Map<String, dynamic> changes) =>

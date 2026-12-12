@@ -21,4 +21,10 @@ class DashboardService {
     final data = await _api.get(ApiConstants.dashboardMonthly);
     return MonthlyTrend.fromJson(asMap(data));
   }
+
+  /// GET dashboard/total.php?year=all|YYYY — totals for one year or all time.
+  Future<OverallTotals> total({String year = 'all'}) async {
+    final data = await _api.get(ApiConstants.dashboardTotal, query: {'year': year});
+    return OverallTotals.fromJson(asMap(data));
+  }
 }
