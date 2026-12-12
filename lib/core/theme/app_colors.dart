@@ -15,7 +15,7 @@ class AppColors {
   static const Color success = Color(0xFF25B96A);
   static const Color pending = Color(0xFFF5A623);
   static const Color reject = Color(0xFFEF4444);
-
+ 
   static const Color border = Color(0xFFE8EBF3);
   static const Color divider = Color(0xFFF0F2F8);
   static const Color inputFill = Color(0xFFF8F9FD);
