@@ -19,6 +19,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/sub_page_scaffold.dart';
 import '../providers/jobs_providers.dart';
+import '../widgets/invoice_button.dart';
 
 /// Screen 5. Always reloads the job from `get_one.php`; a skeleton of the
 /// same layout is shown until it arrives.
@@ -119,7 +120,15 @@ class _JobDetailsScreenState extends ConsumerState<JobDetailsScreen> {
                           ),
                         _InfoCard(job: job).entrance(key: const ValueKey('info')),
                         const SizedBox(height: 14),
-                        AppCard(child: ContactActionRow(phone: job.ownerPhone))
+                        AppCard(
+                          child: Column(
+                            children: [
+                              ContactActionRow(phone: job.ownerPhone),
+                              const SizedBox(height: 12),
+                              InvoiceButton(customerName: job.ownerName, phone: job.ownerPhone),
+                            ],
+                          ),
+                        )
                             .entrance(key: const ValueKey('contact'), index: 1),
                         const SizedBox(height: 14),
                         _ImageCard(job: job).entrance(key: const ValueKey('image'), index: 2),

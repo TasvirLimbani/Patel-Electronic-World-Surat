@@ -20,6 +20,7 @@ import '../../../shared/widgets/stat_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/sub_page_scaffold.dart';
+import '../../jobs/widgets/invoice_button.dart';
 import '../providers/customers_providers.dart';
 
 /// Screen 9. Lifetime totals come from the server's per-month report
@@ -307,6 +308,8 @@ class _ProfileCard extends StatelessWidget {
           info(Icons.sticky_note_2_outlined, customer.notes, 'No notes'),
           const SizedBox(height: 14),
           ContactActionRow(phone: customer.phone),
+          const SizedBox(height: 12),
+          InvoiceButton(customerName: customer.name, phone: customer.phone),
         ],
       ),
     );

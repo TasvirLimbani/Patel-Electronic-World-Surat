@@ -45,6 +45,8 @@ dependencies:
   intl: ^0.20.3
   connectivity_plus: ^7.3.2
   image_picker: ^1.2.3
+  pdf: ^3.12.0
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -101,3 +103,8 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# pdf pulls in `image`; image 4.11 calls an archive API that the archive
+# version allowed by this Dart SDK (3.10) doesn't have. 4.10.x works.
+dependency_overrides:
+  image: ">=4.5.0 <4.11.0"
