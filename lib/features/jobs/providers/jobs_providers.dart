@@ -89,14 +89,14 @@ class JobsListController extends Notifier<JobsListState> {
 
   void setStatus(JobStatus? status) {
     if (status == state.status) return;
-    state = state.copyWith(status: status, clearStatus: status == null);
+    state = state.copyWith(status: status, clearStatus: status == null, items: const []);
     _load(page: 1, replace: true);
   }
 
   void setSearch(String search) {
     final s = search.trim();
     if (s == state.search) return;
-    state = state.copyWith(search: s);
+    state = state.copyWith(search: s, items: const []);
     _load(page: 1, replace: true);
   }
 

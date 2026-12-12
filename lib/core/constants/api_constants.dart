@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-/// Central configuration for the Electronic World REST API.
+/// Central configuration for the Patel Electronic World REST API.
 ///
 /// The live host only answers over plain HTTP (HTTPS connections fail), so the
 /// base URL deliberately uses `http://`. Change it here only.

@@ -139,7 +139,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
 
     Widget body;
     if (state.isLoading && visible.isEmpty) {
-      body = const SkeletonList();
+      body = const SkeletonList.customers();
     } else if (state.error != null && visible.isEmpty) {
       body = ErrorState(error: state.error!, onRetry: notifier.refresh);
     } else if (visible.isEmpty) {
@@ -193,15 +193,17 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                 itemBuilder: (_, i) => item(i),
               ),
       );
-      if (state.error != null) {
-        body = Column(children: [
+      // Same Column shape with or without the error, so the list below
+      // keeps its state (no rebuild + re-animation).
+      body = Column(children: [
+        if (state.error != null)
           Padding(
+            key: const ValueKey('error'),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: ErrorState(error: state.error!, compact: true, onRetry: notifier.refresh),
           ),
-          Expanded(child: body),
-        ]);
-      }
+        Expanded(key: const ValueKey('list'), child: body),
+      ]);
     }
 
     return Scaffold(
@@ -209,7 +211,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
       body: Column(
         children: [
           header,
-          if (state.isLoading && visible.isNotEmpty) const LinearProgressIndicator(minHeight: 2),
+          RefreshBar(active: state.isLoading && visible.isNotEmpty),
           Expanded(child: body),
         ],
       ),

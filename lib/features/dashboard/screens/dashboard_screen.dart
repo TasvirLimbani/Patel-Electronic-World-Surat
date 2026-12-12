@@ -48,9 +48,16 @@ class DashboardScreen extends ConsumerWidget {
       final data = async.value!;
       final monthTotals = data.monthTotals(month);
       final months = data.trend.months.map((m) => m.key).toList();
+      // Shown above the cards; kept out of the indexed list (and keyed) so
+      // it appearing doesn't rebuild and re-animate every card.
+      final errorBanner = async.hasError && !async.isLoading
+          ? Padding(
+              key: const ValueKey('error'),
+              padding: const EdgeInsets.only(bottom: 14),
+              child: ErrorState(error: async.error!, compact: true, onRetry: () => _refresh(ref)),
+            )
+          : null;
       final sections = <Widget>[
-        if (async.hasError)
-          ErrorState(error: async.error!, compact: true, onRetry: () => _refresh(ref)),
         TodayStatsGrid(today: data.today, columns: desktop ? 4 : 2),
         MonthlyStatsCard(totals: monthTotals, months: months),
         const AllTimeTotalsCard(),
@@ -60,20 +67,21 @@ class DashboardScreen extends ConsumerWidget {
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            ?errorBanner,
             for (var i = 0; i < sections.length; i++) ...[
-              sections[i].entrance(index: i),
-              const SizedBox(height: 18),
+              sections[i].entrance(key: ValueKey('s$i'), index: i),
+              SizedBox(key: ValueKey('g$i'), height: 18),
             ],
             _row([
               (3, PerformanceCard(daily: data.selectedMonthDaily, chartHeight: 220)),
               (2, CashVsPendingCard(totals: monthTotals)),
-            ]).entrance(index: 4),
-            const SizedBox(height: 18),
+            ]).entrance(key: const ValueKey('r4'), index: 4),
+            const SizedBox(key: ValueKey('g4'), height: 18),
             _row([
               (3, RevenueCard(trend: data.trend, selectedMonth: month)),
               (2, const QuickActionsCard()),
-            ]).entrance(index: 5),
-            const SizedBox(height: 18),
+            ]).entrance(key: const ValueKey('r5'), index: 5),
+            const SizedBox(key: ValueKey('g5'), height: 18),
             _row([
               (1, JobsPreviewCard(
                 title: 'Recent Jobs',
@@ -86,7 +94,7 @@ class DashboardScreen extends ConsumerWidget {
                 emptyText: 'No pending jobs 🎉',
                 viewAllStatus: JobStatus.pending,
               )),
-            ]).entrance(index: 6),
+            ]).entrance(key: const ValueKey('r6'), index: 6),
           ],
         );
       } else {
@@ -111,9 +119,10 @@ class DashboardScreen extends ConsumerWidget {
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            ?errorBanner,
             for (var i = 0; i < all.length; i++) ...[
-              all[i].entrance(index: i),
-              const SizedBox(height: 14),
+              all[i].entrance(key: ValueKey('s$i'), index: i),
+              SizedBox(key: ValueKey('g$i'), height: 14),
             ],
           ],
         );

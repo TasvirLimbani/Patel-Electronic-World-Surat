@@ -20,8 +20,8 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/sub_page_scaffold.dart';
 import '../providers/jobs_providers.dart';
 
-/// Screen 5. Always reloads the job from `get_one.php`; a job passed from
-/// the list is shown meanwhile.
+/// Screen 5. Always reloads the job from `get_one.php`; a skeleton of the
+/// same layout is shown until it arrives.
 class JobDetailsScreen extends ConsumerStatefulWidget {
   const JobDetailsScreen({super.key, required this.jobId, this.initial});
 
@@ -60,7 +60,8 @@ class _JobDetailsScreenState extends ConsumerState<JobDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(jobDetailProvider(widget.jobId));
-    final job = async.value ?? widget.initial;
+    // Only show real data once the API answered: no swap/blink afterwards.
+    final job = async.value;
 
     return SubPageScaffold(
       title: 'Job Details',
@@ -96,34 +97,37 @@ class _JobDetailsScreenState extends ConsumerState<JobDetailsScreen> {
                   error: async.error!,
                   onRetry: () => ref.invalidate(jobDetailProvider(widget.jobId)),
                 )
-              : const SkeletonList(count: 3))
-          : RefreshIndicator(
-              onRefresh: () => ref.refresh(jobDetailProvider(widget.jobId).future),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  if (async.isLoading)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 8),
-                      child: LinearProgressIndicator(minHeight: 2),
+              : const JobDetailsSkeleton())
+          : Column(
+              children: [
+                RefreshBar(active: async.isLoading),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () => ref.refresh(jobDetailProvider(widget.jobId).future),
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        if (async.hasError && !async.isLoading)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: ErrorState(
+                              error: async.error!,
+                              compact: true,
+                              onRetry: () => ref.invalidate(jobDetailProvider(widget.jobId)),
+                            ),
+                          ),
+                        _InfoCard(job: job).entrance(key: const ValueKey('info')),
+                        const SizedBox(height: 14),
+                        AppCard(child: ContactActionRow(phone: job.ownerPhone))
+                            .entrance(key: const ValueKey('contact'), index: 1),
+                        const SizedBox(height: 14),
+                        _ImageCard(job: job).entrance(key: const ValueKey('image'), index: 2),
+                      ],
                     ),
-                  if (async.hasError)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: ErrorState(
-                        error: async.error!,
-                        compact: true,
-                        onRetry: () => ref.invalidate(jobDetailProvider(widget.jobId)),
-                      ),
-                    ),
-                  _InfoCard(job: job).entrance(),
-                  const SizedBox(height: 14),
-                  AppCard(child: ContactActionRow(phone: job.ownerPhone)).entrance(index: 1),
-                  const SizedBox(height: 14),
-                  _ImageCard(job: job).entrance(index: 2),
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
     );
   }

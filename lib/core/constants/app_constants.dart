@@ -1,7 +1,7 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'Electronic World';
+  static const String appName = 'Patel Electronic World';
   static const String tagline = 'Jobs & Customer\nManagement System';
   static const String version = '1.0.0';
 

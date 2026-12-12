@@ -5,9 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/providers/core_providers.dart';
+import 'shared/animations/browser_back.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  BrowserBack.init();
   final prefs = await SharedPreferences.getInstance();
   await initializeDateFormatting('en_IN');
 

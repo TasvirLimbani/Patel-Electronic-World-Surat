@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// The approved Electronic World palette.
+/// The approved Patel Electronic World palette.
 class AppColors {
   AppColors._();
 

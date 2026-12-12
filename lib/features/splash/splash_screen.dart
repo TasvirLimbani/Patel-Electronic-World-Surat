@@ -6,15 +6,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/platform/web_shell.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/ew_logo.dart';
 import '../auth/providers/auth_provider.dart';
 import '../settings/providers/settings_providers.dart';
 
-/// Screen 1: animated logo on a lavender gradient, then straight on to the
-/// dashboard (saved session) or login.
+/// Screen 1. Pixel-matches the HTML loading screen in web/index.html (same
+/// gradient, logo size/position and spinner), which is only removed once
+/// this screen is drawn: the hand-off is invisible, no blink.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
+
+  /// Logo width; keep equal to `#ew-shell img` in web/index.html.
+  static const double logoWidth = 200;
 
   @override
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
@@ -23,18 +28,42 @@ class SplashScreen extends ConsumerStatefulWidget {
 class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _bg =
       AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
     // Start loading business settings (theme colour) in parallel.
     ref.read(settingsProvider);
-    _continue();
   }
 
-  Future<void> _continue() async {
-    // Long enough for the intro animation, no artificial waiting beyond it.
-    await Future<void>.delayed(const Duration(milliseconds: 1300));
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _start();
+  }
+
+  Future<void> _start() async {
+    // 1. Draw the logo before uncovering it, so it never pops in.
+    try {
+      await precacheImage(const AssetImage(kLogoAsset), context);
+    } catch (_) {}
+    if (!mounted) return;
+    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.endOfFrame;
+    hideWebLoadingShell();
+
+    // 2. Short, steady stay: at least 700 ms, and wait (max 2 s) for the
+    //    business settings so the theme colour doesn't change afterwards.
+    await Future.wait([
+      Future<void>.delayed(const Duration(milliseconds: 700)),
+      ref
+          .read(settingsProvider.future)
+          .then((_) {}, onError: (_) {})
+          .timeout(const Duration(seconds: 2), onTimeout: () {}),
+    ]);
     if (!mounted) return;
     final signedIn = ref.read(authProvider) != null;
     context.go(signedIn ? '/dashboard' : '/login');
@@ -78,25 +107,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                 );
               },
             ),
+            // Static (no entrance animation): it must sit exactly where the
+            // HTML loading screen's logo is.
             Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const EwLogo(markSize: 92)
-                      .animate()
-                      .fadeIn(duration: 500.ms)
-                      .scale(
-                        begin: const Offset(0.7, 0.7),
-                        duration: 700.ms,
-                        curve: Curves.easeOutBack,
-                      ),
-                  const SizedBox(height: 22),
-                  Text(
-                    AppConstants.tagline,
-                    textAlign: TextAlign.center,
-                    style: t.bodyMedium?.copyWith(color: const Color(0xFF4A5164), height: 1.5),
-                  ).animate(delay: 350.ms).fadeIn(duration: 500.ms).slideY(begin: 0.3),
-                ],
+              child: Image.asset(
+                kLogoAsset,
+                width: SplashScreen.logoWidth,
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+              ),
+            ),
+            // Tagline just under the logo, without moving the logo.
+            Center(
+              child: Transform.translate(
+                offset: const Offset(0, SplashScreen.logoWidth * 0.475 + 46),
+                child: Text(
+                  AppConstants.tagline,
+                  textAlign: TextAlign.center,
+                  style: t.bodyMedium?.copyWith(color: const Color(0xFF4A5164), height: 1.5),
+                ).animate(delay: 200.ms).fadeIn(duration: 400.ms).slideY(begin: 0.3),
               ),
             ),
             Positioned(
@@ -108,7 +137,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                   width: 30,
                   height: 30,
                   child: CircularProgressIndicator(strokeWidth: 3, color: primary),
-                ).animate(delay: 500.ms).fadeIn(),
+                ),
               ),
             ),
           ],

@@ -9,53 +9,93 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Electronic World – Jobs & Customer Management System">
-  <meta name="theme-color" content="#2563EB">
+  <meta name="description" content="Patel Electronic World – Jobs & Customer Management System">
+  <meta name="theme-color" content="#3478F6">
 
   <!-- Installed-app (PWA) support -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Electronic World">
+  <meta name="apple-mobile-web-app-title" content="Patel Electronic World">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="favicon.png"/>
   <link rel="manifest" href="manifest.json">
 
-  <title>Electronic World</title>
+  <title>Patel Electronic World</title>
 
   <style>
     html, body { margin: 0; height: 100%; background: #F5F7FC; }
-    /* Branded shell shown while the app loads (also offline, from the service worker cache). */
+    /* Loading screen (also offline, from the service worker cache).
+       Must match lib/features/splash/splash_screen.dart exactly: same
+       gradient, logo centred at 200px wide, 30px spinner 72px from the
+       bottom. Flutter removes it once its own splash is drawn. */
     #ew-shell {
-      position: fixed; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 18px;
-      background: linear-gradient(135deg, #FFFFFF 0%, #F1F0FF 55%, #E4E4FF 100%);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      transition: opacity .35s ease;
+      position: fixed; inset: 0; z-index: 10;
+      background: linear-gradient(to bottom right, #FFFFFF 0%, #F1F0FF 50%, #E4E4FF 100%);
+      transition: opacity .3s ease;
     }
-    #ew-shell img { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 12px 30px rgba(37,99,235,.25); }
-    #ew-shell .name { font-weight: 800; color: #171923; letter-spacing: .3px; }
+    #ew-shell img {
+      position: absolute; left: 50%; top: 50%; width: 200px; height: auto;
+      transform: translate(-50%, -50%);
+    }
     #ew-shell .spin {
-      width: 26px; height: 26px; border-radius: 50%;
-      border: 3px solid rgba(37,99,235,.18); border-top-color: #2563EB;
+      position: absolute; left: 50%; bottom: 72px; margin-left: -15px;
+      box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%;
+      border: 3px solid rgba(52,120,246,.18); border-top-color: var(--ew-primary, #3478F6);
       animation: ew-spin .8s linear infinite;
     }
     @keyframes ew-spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
-  <div id="ew-shell" aria-label="Loading Electronic World">
-    <img src="icons/Icon-192.png" alt="">
-    <div class="name">ELECTRONIC WORLD</div>
+  <div id="ew-shell" aria-label="Loading Patel Electronic World">
+    <img src="icons/logo.png" alt="Patel Electronic World">
     <div class="spin"></div>
   </div>
   <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var s = document.getElementById('ew-shell');
-      if (!s) return;
-      s.style.opacity = '0';
-      setTimeout(function () { s.remove(); }, 400);
-    });
+    (function () {
+      var shell = document.getElementById('ew-shell');
+      // Spinner in the saved theme colour, like Flutter's splash.
+      try {
+        var c = JSON.parse(localStorage.getItem('flutter.ew.theme_color') || 'null');
+        if (typeof c === 'string' && /^#?[0-9a-f]{6}$/i.test(c)) {
+          shell.style.setProperty('--ew-primary', c.charAt(0) === '#' ? c : '#' + c);
+        }
+      } catch (e) {}
+      var hidden = false;
+      // Called by Flutter once its identical splash is on screen.
+      window.ewHideShell = function () {
+        if (hidden || !shell) return;
+        hidden = true;
+        shell.style.opacity = '0';
+        setTimeout(function () { shell.remove(); }, 320);
+      };
+      window.addEventListener('flutter-first-frame', function () {
+        var h = location.hash;
+        if (h && h !== '#' && h !== '#/') {
+          // Opened on an inner page (no Flutter splash): uncover it now.
+          requestAnimationFrame(window.ewHideShell);
+        } else {
+          // Safety net if Flutter's splash never calls ewHideShell.
+          setTimeout(window.ewHideShell, 4000);
+        }
+      });
+    })();
+  </script>
+  <script>
+    // iOS: block Safari's edge swipe-back. Its snapshot animation finishes
+    // before Flutter repaints, so the old page flashes again. The app does
+    // its own swipe-back in Flutter instead.
+    (function () {
+      var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!iOS) return;
+      var EDGE = 28;
+      document.addEventListener('touchstart', function (e) {
+        var x = e.touches[0].pageX;
+        if (x < EDGE || x > window.innerWidth - EDGE) e.preventDefault();
+      }, { passive: false });
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

@@ -640,9 +640,10 @@ class JobsPreviewCard extends ConsumerWidget {
           async.when(
             skipLoadingOnRefresh: true,
             loading: () => const Column(children: [
-              SkeletonCard(height: 84),
+              JobCardSkeleton(dense: true),
               SizedBox(height: 10),
-              SkeletonCard(height: 84),
+              JobCardSkeleton(dense: true),
+              SizedBox(height: 10),
             ]),
             error: (e, _) => ErrorState(error: e, compact: true, onRetry: () => ref.invalidate(provider)),
             data: (page) => page.items.isEmpty

@@ -137,12 +137,15 @@ class _CustomerDetailsScreenState extends ConsumerState<CustomerDetailsScreen> {
       body: details == null
           ? (async.hasError
               ? ErrorState(error: async.error!, onRetry: _refresh)
-              : const SkeletonList(count: 4))
-          : _buildBody(details, async.isLoading),
+              : const CustomerDetailsSkeleton())
+          : Column(children: [
+              RefreshBar(active: async.isLoading),
+              Expanded(child: _buildBody(details)),
+            ]),
     );
   }
 
-  Widget _buildBody(CustomerDetails d, bool refreshing) {
+  Widget _buildBody(CustomerDetails d) {
     final reports = [...d.monthlyReport]..sort((a, b) => b.month.compareTo(a.month));
     final lifetime = CustomerMonthReport.sum('all', reports);
     final current = Fmt.monthKey(DateTime.now());
@@ -188,13 +191,8 @@ class _CustomerDetailsScreenState extends ConsumerState<CustomerDetailsScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(pad, pad, pad, 0),
             sliver: SliverList.list(children: [
-              if (refreshing)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: LinearProgressIndicator(minHeight: 2),
-                ),
               for (var i = 0; i < sections.length; i++) ...[
-                sections[i].entrance(index: i),
+                sections[i].entrance(key: ValueKey('section$i'), index: i),
                 const SizedBox(height: 14),
               ],
             ]),

@@ -146,7 +146,7 @@ class _MobileBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(jobsListProvider.notifier);
-    if (state.isLoading && state.items.isEmpty) return const SkeletonList();
+    if (state.isLoading && state.items.isEmpty) return const SkeletonList.jobs();
     if (state.error != null && state.items.isEmpty) {
       return ErrorState(error: state.error!, onRetry: notifier.refresh);
     }
@@ -242,7 +242,7 @@ class _DesktopBody extends ConsumerWidget {
 
     Widget content;
     if (state.isLoading && state.items.isEmpty) {
-      content = const SkeletonList(count: 6, padding: EdgeInsets.zero);
+      content = const SkeletonList.jobs(count: 6, padding: EdgeInsets.zero);
     } else if (state.error != null && state.items.isEmpty) {
       content = ErrorState(error: state.error!, onRetry: notifier.refresh);
     } else if (state.items.isEmpty) {
