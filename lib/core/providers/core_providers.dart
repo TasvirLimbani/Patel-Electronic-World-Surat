@@ -26,7 +26,10 @@ final jobRepositoryProvider =
     Provider((ref) => JobRepository(JobService(ref.watch(apiClientProvider))));
 
 final customerRepositoryProvider =
-    Provider((ref) => CustomerRepository(CustomerService(ref.watch(apiClientProvider))));
+    Provider((ref) => CustomerRepository(
+          CustomerService(ref.watch(apiClientProvider)),
+          JobService(ref.watch(apiClientProvider)),
+        ));
 
 final dashboardRepositoryProvider =
     Provider((ref) => DashboardRepository(DashboardService(ref.watch(apiClientProvider))));

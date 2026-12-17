@@ -116,6 +116,31 @@ class CustomerMonthReport {
     return r;
   }
 
+  /// Builds per-month totals from jobs, the same way the server does
+  /// (month of `created_at`; totals include every status).
+  static List<CustomerMonthReport> fromJobs(Iterable<Job> jobs) {
+    final byMonth = <String, CustomerMonthReport>{};
+    for (final j in jobs) {
+      final d = j.createdAt;
+      if (d == null) continue;
+      final key = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+      final r = byMonth[key] ?? empty(key);
+      final s = j.status;
+      byMonth[key] = CustomerMonthReport(
+        month: key,
+        totalJobs: r.totalJobs + 1,
+        totalAmount: r.totalAmount + j.amount,
+        pendingAmount: r.pendingAmount + (s == JobStatus.pending ? j.amount : 0),
+        cashAmount: r.cashAmount + (s == JobStatus.cash ? j.amount : 0),
+        rejectAmount: r.rejectAmount + (s == JobStatus.reject ? j.amount : 0),
+        pendingJobs: r.pendingJobs + (s == JobStatus.pending ? 1 : 0),
+        cashJobs: r.cashJobs + (s == JobStatus.cash ? 1 : 0),
+        rejectJobs: r.rejectJobs + (s == JobStatus.reject ? 1 : 0),
+      );
+    }
+    return byMonth.values.toList()..sort((a, b) => b.month.compareTo(a.month));
+  }
+
   factory CustomerMonthReport.fromJson(Map<String, dynamic> json) => CustomerMonthReport(
         month: asString(json['month']),
         totalJobs: asInt(json['total_jobs']),

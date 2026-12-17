@@ -199,10 +199,12 @@ final customerOverviewProvider =
   return ref.watch(customerRepositoryProvider).getOne(id);
 });
 
-/// One month's report via `get_one.php?id=&month=YYYY-MM`.
+/// One month's totals, taken from the overview (which has every job, see
+/// [CustomerRepository.getOne]) so it agrees with the lifetime card and the
+/// job history.
 final customerMonthProvider = FutureProvider.autoDispose
     .family<CustomerMonthReport, ({int id, String month})>((ref, key) async {
-  final details = await ref.watch(customerRepositoryProvider).getOne(key.id, month: key.month);
+  final details = await ref.watch(customerOverviewProvider(key.id).future);
   return details.monthlyReport.firstWhere(
     (m) => m.month == key.month,
     orElse: () => CustomerMonthReport.empty(key.month),
