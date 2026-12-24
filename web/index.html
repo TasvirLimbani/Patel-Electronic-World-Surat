@@ -8,7 +8,25 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <script>
+    // No page zoom. iOS zooms in when a field with text under 16px gets focus
+    // and never zooms back out. Flutter replaces the viewport tag above with
+    // its own (maximum-scale=5) on startup, so re-apply ours when it does.
+    (function () {
+      var content = document.querySelector('meta[name="viewport"]').content;
+      new MutationObserver(function () {
+        document.querySelectorAll('meta[name="viewport"]').forEach(function (m) {
+          if (m.content !== content) m.content = content;
+        });
+      }).observe(document.head, { childList: true });
+      // iOS ignores user-scalable=no for pinches; block those here. Flutter's
+      // own pinch zoom (job image) uses pointer events and still works.
+      ['gesturestart', 'gesturechange'].forEach(function (type) {
+        document.addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
+      });
+    })();
+  </script>
   <meta name="description" content="Patel Electronic World – Jobs & Customer Management System">
   <meta name="theme-color" content="#3478F6">
 
