@@ -210,7 +210,6 @@ class AppTheme {
           borderRadius: BorderRadius.circular(4),
         ),
       ),
-
       pageTransitionsTheme: const PageTransitionsTheme(
         _builders: {
           TargetPlatform.android:
