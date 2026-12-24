@@ -211,7 +211,7 @@ class AppTheme {
         ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
-        _builders: {
+        builders: {
           TargetPlatform.android:
               FadeForwardsPageTransitionsBuilder(),
           TargetPlatform.iOS:
