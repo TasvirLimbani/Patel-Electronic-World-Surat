@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/platform/native_input.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/ew_logo.dart';
 import '../../../shared/widgets/sub_page_scaffold.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/native_login_field.dart';
 
 /// Screen 2: sign in with `auth/login.php`.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -20,6 +22,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _form = GlobalKey<FormState>();
+  final _nativeEmail = GlobalKey<NativeLoginFieldState>();
+  final _nativePassword = GlobalKey<NativeLoginFieldState>();
   late final _email =
       TextEditingController(text: ref.read(authRepositoryProvider).rememberedEmail() ?? '');
   final _password = TextEditingController();
@@ -37,6 +41,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    _nativeEmail.currentState?.blur();
+    _nativePassword.currentState?.blur();
     setState(() => _error = null);
     if (!_form.currentState!.validate()) return;
     setState(() => _loading = true);
@@ -54,6 +60,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  String? _validateEmail(String? v) =>
+      (v == null || v.trim().isEmpty) ? 'Enter your email or username' : null;
+
+  String? _validatePassword(String? v) => (v == null || v.isEmpty) ? 'Enter your password' : null;
+
+  Widget _eyeButton() => IconButton(
+        tooltip: _obscure ? 'Show password' : 'Hide password',
+        icon: Icon(
+          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          size: 20,
+        ),
+        onPressed: () => setState(() => _obscure = !_obscure),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +121,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               Text('Sign in to continue',
                                   textAlign: TextAlign.center, style: t.bodySmall),
                               const SizedBox(height: 24),
+                              if (needsNativeInput)
+                                NativeLoginField(
+                                  key: _nativeEmail,
+                                  controller: _email,
+                                  hint: 'Email / Username',
+                                  icon: Icons.mail_outline_rounded,
+                                  autocomplete: 'username',
+                                  inputMode: 'email',
+                                  onEnter: () => _nativePassword.currentState?.focus(),
+                                  validator: _validateEmail,
+                                )
+                              else
                               TextFormField(
                                 controller: _email,
                                 keyboardType: TextInputType.emailAddress,
@@ -110,11 +142,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   hintText: 'Email / Username',
                                   prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
                                 ),
-                                validator: (v) => (v == null || v.trim().isEmpty)
-                                    ? 'Enter your email or username'
-                                    : null,
+                                validator: _validateEmail,
                               ),
                               const SizedBox(height: 14),
+                              if (needsNativeInput)
+                                NativeLoginField(
+                                  key: _nativePassword,
+                                  controller: _password,
+                                  hint: 'Password',
+                                  icon: Icons.lock_outline_rounded,
+                                  autocomplete: 'current-password',
+                                  enterKeyHint: 'go',
+                                  obscure: _obscure,
+                                  suffix: _eyeButton(),
+                                  onEnter: _submit,
+                                  validator: _validatePassword,
+                                )
+                              else
                               TextFormField(
                                 controller: _password,
                                 obscureText: _obscure,
@@ -124,19 +168,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 decoration: InputDecoration(
                                   hintText: 'Password',
                                   prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
-                                  suffixIcon: IconButton(
-                                    tooltip: _obscure ? 'Show password' : 'Hide password',
-                                    icon: Icon(
-                                      _obscure
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      size: 20,
-                                    ),
-                                    onPressed: () => setState(() => _obscure = !_obscure),
-                                  ),
+                                  suffixIcon: _eyeButton(),
                                 ),
-                                validator: (v) =>
-                                    (v == null || v.isEmpty) ? 'Enter your password' : null,
+                                validator: _validatePassword,
                               ),
                               const SizedBox(height: 8),
                               Row(
