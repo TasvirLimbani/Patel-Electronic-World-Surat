@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Small grey label above a field, with "*" for required fields (as in the
 /// Add/Edit screens of the approved design).
@@ -94,7 +95,7 @@ class AppTextField extends StatelessWidget {
           textCapitalization: textCapitalization,
           onChanged: onChanged,
           onFieldSubmitted: onFieldSubmitted,
-          style: Theme.of(context).textTheme.bodyMedium,
+          style: AppTheme.inputText(context),
           decoration: InputDecoration(
             hintText: hint,
             prefixIcon: prefix,

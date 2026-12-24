@@ -8,6 +8,11 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
+  /// Text style for every input. Keep it at 16px or more: iOS zooms the page
+  /// when a field with smaller text gets focus, and does not zoom back out.
+  static TextStyle? inputText(BuildContext context) =>
+      Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 16);
+
   static ThemeData light(Color primary) {
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,

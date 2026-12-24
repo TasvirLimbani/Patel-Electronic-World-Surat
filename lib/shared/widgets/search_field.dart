@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 
 class SearchField extends StatefulWidget {
   const SearchField({
@@ -39,7 +40,7 @@ class _SearchFieldState extends State<SearchField> {
         widget.onChanged(v);
       },
       textInputAction: TextInputAction.search,
-      style: Theme.of(context).textTheme.bodyMedium,
+      style: AppTheme.inputText(context),
       decoration: InputDecoration(
         hintText: widget.hint,
         fillColor: AppColors.white,

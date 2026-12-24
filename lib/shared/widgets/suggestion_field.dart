@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import 'form_fields.dart';
 
 /// One entry in a suggestion dropdown.
@@ -113,7 +114,7 @@ class _SuggestionTextFieldState extends State<SuggestionTextField> {
               inputFormatters: widget.inputFormatters,
               textCapitalization: widget.textCapitalization,
               textInputAction: TextInputAction.next,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: AppTheme.inputText(context),
               decoration: InputDecoration(
                 hintText: widget.hint,
                 prefixIcon: widget.prefix,
